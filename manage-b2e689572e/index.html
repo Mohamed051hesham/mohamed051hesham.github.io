@@ -39,7 +39,7 @@ a{color:#2563eb}.hide{display:none}
 <div id="edit" class="card hide">
 <label>Page name (shows at the top)</label><input id="title" placeholder="Gift Print">
 <label>Short text under it (optional)</label><input id="sub">
-<label>Look</label><select id="theme" style="width:100%;padding:11px;border:1px solid #ccd;border-radius:10px;font-size:1rem"><option value="simple">Simple (dark)</option><option value="giftprint">Gift Print (teal, logo)</option></select>
+<label>Look</label><select id="theme" style="width:100%;padding:11px;border:1px solid #ccd;border-radius:10px;font-size:1rem"><option value="simple">Simple (dark)</option><option value="giftprint">Gift Print (clean, logo)</option></select>
 <label>Address of the page</label>
 <input id="slug" placeholder="giftprint" autocapitalize="off" autocomplete="off">
 <small id="url"></small>
@@ -92,40 +92,36 @@ p{text-align:center;color:#cbd5e1;margin:0 0 28px}
 .b{display:block;text-align:center;text-decoration:none;color:#0f172a;background:#fff;padding:16px;border-radius:14px;margin:12px 0;font-size:1.1rem;font-weight:600}
 .b:active{background:#e2e8f0}`;
 const CSS_GP=`*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:#0a6b66}
-body{margin:0;min-height:100vh;font-family:"Segoe UI",Tahoma,system-ui,-apple-system,Roboto,sans-serif;color:#fff;display:flex;justify-content:center;overflow-x:hidden;
-background:radial-gradient(ellipse 80% 45% at 50% 18%,rgba(255,255,255,.32),rgba(255,255,255,0) 70%),linear-gradient(165deg,#075e5a 0%,#12a596 48%,#4b4f9a 100%);background-attachment:fixed}
-.c{position:fixed;width:10px;height:22px;border-radius:3px;opacity:.85;pointer-events:none}
-main{position:relative;width:100%;max-width:460px;padding:34px 20px 48px;z-index:1}
-.logo{display:block;width:min(82vw,340px);margin:0 auto 6px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.28));animation:fl 5s ease-in-out infinite}
-@keyframes fl{50%{transform:translateY(-6px)}}
-h1{text-align:center;font-size:1.9rem;font-weight:800;margin:10px 0 6px;color:#ffe3b8;text-shadow:0 0 5px #ff9a2e,0 0 16px #ff8a00,0 0 34px #ff7a00}
-.sub{text-align:center;margin:0 0 26px;color:rgba(255,255,255,.88);font-size:1.05rem}
-.b{display:flex;align-items:center;gap:14px;text-decoration:none;color:#0b4f4b;background:rgba(255,255,255,.95);padding:13px 16px;border-radius:18px;margin:14px 0;font-size:1.12rem;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.7);transition:transform .15s}
-.b:active{transform:scale(.97)}
+html{background:#fbf6ef}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",Tahoma,system-ui,-apple-system,Roboto,sans-serif;color:#0b4f4b;background:#fbf6ef;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:36px 22px 48px}
+.logo{display:block;width:min(74vw,290px);height:auto;margin:0 auto 14px}
+h1{text-align:center;font-size:1.7rem;font-weight:800;margin:0;color:#0b4f4b;letter-spacing:.2px}
+h1:after{content:"";display:block;width:44px;height:3px;border-radius:2px;background:#f28c0f;margin:12px auto 0}
+.sub{text-align:center;margin:12px 0 28px;color:#5b7a77;font-size:1.02rem;min-height:1em}
+.b{display:flex;align-items:center;gap:14px;text-decoration:none;color:#0b4f4b;background:#fff;padding:14px 16px;border-radius:16px;margin:12px 0;font-size:1.1rem;font-weight:600;border:1px solid #eadfd0;transition:background .15s}
+.b:active{background:#fff4e5}
 .i{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
 .i svg{width:26px;height:26px}
 .t{flex:1;text-align:start}
-.a{flex:none;color:#ff8a00;font-size:1.5rem;line-height:1}
+.a{flex:none;color:#f28c0f;font-size:1.5rem;line-height:1}
 [dir=rtl] .a{transform:scaleX(-1)}`;
-const CONF=[["8%","6%","#ff9a2e",25],["88%","9%","#6cc04a",-30],["12%","34%","#29a9e0",40],["92%","40%","#ff2a2a",-20],["6%","66%","#ff9a2e",-35],["90%","72%","#6cc04a",30],["20%","90%","#29a9e0",-15],["80%","92%","#ff2a2a",35]];
 function render(p){
 const gp=p.theme==="giftprint";
 const items=p.links.map(l=>{
  if(!gp)return `<a class="b" href="${esc(l.url)}" rel="noopener" dir="auto">${esc(l.label)}</a>`;
  const ic=IC[iconOf(l)];
  return `<a class="b" href="${esc(l.url)}" rel="noopener" dir="auto"><span class="i" style="background:${ic[0]}"><svg viewBox="0 0 24 24">${ic[1]}</svg></span><span class="t">${esc(l.label)}</span><span class="a">&#8250;</span></a>`}).join("\n");
-const conf=gp?CONF.map(c=>`<i class="c" style="left:${c[0]};top:${c[1]};background:${c[2]};transform:rotate(${c[3]}deg)"></i>`).join(""):"";
 return `<!doctype html>
 <html lang="ar"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="${gp?"#0a6b66":"#0f172a"}">
+<meta name="theme-color" content="${gp?"#fbf6ef":"#0f172a"}">
 <title>${esc(p.title)}</title>
 <style>
 ${gp?CSS_GP:CSS_SIMPLE}
-</style></head><body>${conf}<main>
+</style></head><body><main>
 ${gp?`<img class="logo" src="/assets/giftprint-logo.svg" alt="">`:""}
 <h1 dir="auto">${esc(p.title)}</h1>
 ${p.sub?`<p class="sub" dir="auto">${esc(p.sub)}</p>`:`<p class="sub"></p>`}
