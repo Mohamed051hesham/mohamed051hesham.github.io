@@ -161,7 +161,7 @@ $("back").onclick=home;
 $("logout").onclick=()=>{localStorage.removeItem("gh_tok");tok="";show("auth")};
 $("login").onclick=async()=>{tok=$("tok").value.trim();if(!tok)return;
   try{const r=await fetch("https://api.github.com/repos/"+OWNER+"/"+REPO,{headers:{Authorization:"Bearer "+tok}});
-   if(!r.ok)throw new Error("Token not accepted");const j=await r.json();if(!j.permissions||!j.permissions.push)throw new Error("Token cannot write to this site");
+   if(!r.ok)throw new Error("Token not accepted");const j=await r.json();if(j.permissions&&j.permissions.push===false)throw new Error("Token cannot write to this site");
    localStorage.setItem("gh_tok",tok);$("tok").value="";home()}catch(e){tok="";msg(e.message)}};
 $("save").onclick=async()=>{
   const slug=$("slug").value.trim().toLowerCase(),title=$("title").value.trim();
