@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Links admin</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f3f4f6;color:#111}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:8px 0 16px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+label{display:block;font-size:.8rem;color:#555;margin:8px 0 4px}
+input{width:100%;padding:11px;border:1px solid #ccd;border-radius:10px;font-size:1rem}
+button{padding:11px 14px;border:0;border-radius:10px;background:#111;color:#fff;font-size:1rem;cursor:pointer}
+button.s{background:#e5e7eb;color:#111}button.d{background:#b91c1c}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:none}
+.li{border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin:8px 0}
+.pg{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.pg:last-child{border:0}.msg{padding:10px;border-radius:10px;margin:10px 0;display:none}
+.ok{background:#dcfce7}.err{background:#fee2e2}small{color:#666}
+a{color:#2563eb}.hide{display:none}
+</style></head><body><main>
+<h1>Links admin</h1>
+<div id="msg" class="msg"></div>
+
+<div id="auth" class="card hide">
+<b>Sign in</b>
+<p><small>Paste your GitHub token. It is saved only in this browser.</small></p>
+<label>GitHub token</label><input id="tok" type="password" autocomplete="off">
+<p><button id="login">Sign in</button></p>
+</div>
+
+<div id="home" class="card hide">
+<div class="row"><b>Pages</b><button id="new">+ New page</button></div>
+<div id="list"></div>
+<p class="row" style="margin-top:14px"><button class="s" id="logout">Sign out</button></p>
+</div>
+
+<div id="edit" class="card hide">
+<label>Page name (shows at the top)</label><input id="title" placeholder="Gift Print">
+<label>Short text under it (optional)</label><input id="sub">
+<label>Address of the page</label>
+<input id="slug" placeholder="giftprint" autocapitalize="off" autocomplete="off">
+<small id="url"></small>
+<p><b>Links</b></p>
+<div id="links"></div>
+<p><button class="s" id="addlink">+ Add link</button></p>
+<div class="row"><button id="save">Save</button><button class="s" id="back">Back</button><button class="d hide" id="del">Delete</button></div>
+</div>
+
+<script>
+const OWNER="gommito1080",REPO="gommito1080.github.io",BR="main";
+const API="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/";
+const BASE="https://"+OWNER+".github.io/";
+const RESERVED=["data","manage","assets","404","index"];
+const $=id=>document.getElementById(id);
+let tok=localStorage.getItem("gh_tok")||"",cur=null,isNew=false;
+function msg(t,ok){const m=$("msg");m.textContent=t;m.className="msg "+(ok?"ok":"err");m.style.display=t?"block":"none"}
+function show(id){["auth","home","edit"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
+async function gh(path,opt={}){
+  const r=await fetch(API+path+(opt.method&&opt.method!="GET"?"":"?ref="+BR+"&t="+Date.now()),{...opt,headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json","Content-Type":"application/json"}});
+  if(r.status==404)return null;
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(r.status==401||r.status==403?"Token rejected or has no write access ("+r.status+")":(j.message||r.status));
+  return j;
+}
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fixUrl(u){u=u.trim();if(!u)return"";if(/^(https?:|tel:|mailto:|sms:|geo:)/i.test(u))return u;if(/^[a-z][a-z0-9+.-]*:/i.test(u))return"";return"https://"+u}
+function render(p){
+const items=p.links.map(l=>`<a class="b" href="${esc(l.url)}" rel="noopener" dir="auto">${esc(l.label)}</a>`).join("\n");
+return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>${esc(p.title)}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#fff;display:flex;justify-content:center}
+main{width:100%;max-width:480px;padding:40px 20px}
+h1{text-align:center;font-size:1.6rem;margin:0 0 6px}
+p{text-align:center;color:#cbd5e1;margin:0 0 28px}
+.b{display:block;text-align:center;text-decoration:none;color:#0f172a;background:#fff;padding:16px;border-radius:14px;margin:12px 0;font-size:1.1rem;font-weight:600}
+.b:active{background:#e2e8f0}
+</style></head><body><main>
+<h1 dir="auto">${esc(p.title)}</h1>
+${p.sub?`<p dir="auto">${esc(p.sub)}</p>`:`<p></p>`}
+${items}
+</main></body></html>
+`}
+async function loadList(){
+  const d=await gh("data");const box=$("list");box.innerHTML="";
+  const files=(d||[]).filter(f=>f.name.endsWith(".json"));
+  if(!files.length)box.innerHTML="<p><small>No pages yet.</small></p>";
+  for(const f of files){const s=f.name.slice(0,-5);const row=document.createElement("div");row.className="pg";
+    row.innerHTML=`<span>${esc(s)}</span><span><a href="${BASE}${esc(s)}/" target="_blank">open</a> &nbsp; </span>`;
+    const b=document.createElement("button");b.className="s";b.textContent="Edit";b.onclick=()=>openPage(s);row.lastChild.appendChild(b);box.appendChild(row)}
+}
+async function home(){msg("");show("home");try{await loadList()}catch(e){msg(e.message)}}
+async function openPage(s){
+  try{const f=await gh("data/"+s+".json");if(!f)return msg("Page not found");
+  cur=JSON.parse(unb64(f.content));cur.slug=s;isNew=false;fill()}catch(e){msg(e.message)}
+}
+function linkRow(l){const d=document.createElement("div");d.className="li";
+  d.innerHTML=`<label>Name</label><input class="ln" value="${esc(l.label||"")}"><label>Link</label><input class="lu" value="${esc(l.url||"")}" autocapitalize="off"><div class="row" style="margin-top:8px"><button class="s up">↑</button><button class="s dn">↓</button><button class="d rm">Remove</button></div>`;
+  d.querySelector(".up").onclick=()=>{if(d.previousElementSibling)d.parentNode.insertBefore(d,d.previousElementSibling)};
+  d.querySelector(".dn").onclick=()=>{if(d.nextElementSibling)d.parentNode.insertBefore(d.nextElementSibling,d)};
+  d.querySelector(".rm").onclick=()=>d.remove();return d}
+function fill(){
+  show("edit");msg("");$("title").value=cur.title||"";$("sub").value=cur.sub||"";$("slug").value=cur.slug||"";$("slug").disabled=!isNew;
+  $("del").classList.toggle("hide",isNew);const L=$("links");L.innerHTML="";(cur.links||[]).forEach(l=>L.appendChild(linkRow(l)));upUrl()}
+function upUrl(){$("url").textContent=BASE+($("slug").value||"…")+"/"}
+$("slug").oninput=upUrl;
+$("addlink").onclick=()=>$("links").appendChild(linkRow({}));
+$("new").onclick=()=>{cur={title:"",sub:"",slug:"",links:[{}]};isNew=true;fill()};
+$("back").onclick=home;
+$("logout").onclick=()=>{localStorage.removeItem("gh_tok");tok="";show("auth")};
+$("login").onclick=async()=>{tok=$("tok").value.trim();if(!tok)return;
+  try{const r=await fetch("https://api.github.com/repos/"+OWNER+"/"+REPO,{headers:{Authorization:"Bearer "+tok}});
+   if(!r.ok)throw new Error("Token not accepted");const j=await r.json();if(!j.permissions||!j.permissions.push)throw new Error("Token cannot write to this site");
+   localStorage.setItem("gh_tok",tok);$("tok").value="";home()}catch(e){tok="";msg(e.message)}};
+$("save").onclick=async()=>{
+  const slug=$("slug").value.trim().toLowerCase(),title=$("title").value.trim();
+  if(!/^[a-z0-9][a-z0-9-]{0,40}$/.test(slug)||RESERVED.includes(slug)||slug.startsWith("manage"))return msg("Address: use only a-z, 0-9 and -, and not a reserved word.");
+  if(!title)return msg("Add a page name.");
+  const links=[...document.querySelectorAll("#links .li")].map(d=>({label:d.querySelector(".ln").value.trim(),url:fixUrl(d.querySelector(".lu").value)})).filter(l=>l.label||l.url);
+  if(links.some(l=>!l.label||!l.url))return msg("Every link needs a name and a valid link.");
+  const p={title,sub:$("sub").value.trim(),links};
+  $("save").disabled=true;msg("Saving…",true);
+  try{
+    const j=await gh("data/"+slug+".json"),h=await gh(slug+"/index.html");
+    if(isNew&&(j||h))throw new Error("A page with this address already exists.");
+    const mk=(c,sha)=>({method:"PUT",body:JSON.stringify({message:"Update "+slug,content:b64(c),branch:BR,...(sha?{sha}:{})})});
+    await gh("data/"+slug+".json",mk(JSON.stringify(p,null,1),j&&j.sha));
+    await gh(slug+"/index.html",mk(render(p),h&&h.sha));
+    cur={...p,slug};isNew=false;$("slug").disabled=true;$("del").classList.remove("hide");
+    msg("Saved. Live in about a minute at "+BASE+slug+"/",true)
+  }catch(e){msg(e.message)}$("save").disabled=false};
+$("del").onclick=async()=>{const s=cur.slug;if(!confirm("Delete page "+s+"?"))return;
+  try{for(const p of ["data/"+s+".json",s+"/index.html"]){const f=await gh(p);if(f)await gh(p,{method:"DELETE",body:JSON.stringify({message:"Delete "+s,sha:f.sha,branch:BR})})}
+   await home();msg("Deleted.",true)}catch(e){msg(e.message)}};
+if(tok)home();else show("auth");
+</script></main></body></html>
